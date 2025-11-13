@@ -207,13 +207,6 @@ El propósito de este repositorio es servir como base para la planificación ág
 
 ---
 
-## Próximos Pasos
-
-- [ ] Definir **MVP funcional** con historias Must Have.  
-- [ ] Crear **épicas** para agrupar historias por módulo.  
-- [ ] Asignar **estimaciones (story points)** y dependencias.  
-- [ ] Vincular historias a **mockups / prototipos UX**.  
-- [ ] Preparar tablero de trabajo (Trello).
 
 ---
 
