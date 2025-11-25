@@ -1,166 +1,94 @@
-1. Visión General
+# 1. Visión General
 
-El backend de Connect está construido sobre Supabase y se sostiene en tres componentes principales:
+El backend de **Connect** está construido sobre **Supabase**, compuesto por:
 
-1.1 Autenticación
+- **Autenticación:** Manejo de identidad de usuarios.
+- **Base de Datos Relacional:** Almacenamiento estructurado del negocio.
+- **Storage:** Alojamiento de imágenes y videos.
 
-Gestiona la identidad del usuario, inicio de sesión, registros y sesiones activas.
+---
 
-1.2 Base de Datos Relacional
+# 2. Modelado de Datos (Tablas)
 
-Modelo estructurado en tablas totalmente integradas entre sí para representar hábitos, progreso, gamificación y actividad social.
+El sistema sigue un diseño relacional que une hábitos, gamificación y contenido social.
 
-1.3 Storage (Almacenamiento)
+---
 
-Se encarga del alojamiento seguro y eficiente de archivos multimedia como imágenes y videos.
+## 2.1 Módulo de Usuarios (Identidad)
 
-2. Modelado de Datos (Tablas)
+### **Tabla: `profiles` (Perfiles Públicos)**
+- Perfil visible de cada usuario.
+- Se crea automáticamente al registrarse.
+- Contiene: nombre de usuario, avatar y número de teléfono.
 
-La estructura de datos sigue un enfoque relacional que conecta las acciones del usuario con hábitos, recompensas y contenido social.
+---
 
-2.1 Módulo de Usuarios (Identidad)
-Tabla: profiles
+## 2.2 Módulo de Hábitos (Core Loop)
 
-Contiene la información pública del usuario.
+### **Tabla: `habits_catalog` (Catálogo Maestro)**
+- Biblioteca de hábitos sugeridos por IA.
+- Datos estáticos: título, descripción, categoría, icono, puntos.
+- Solo lectura para los usuarios.
 
-Se crea automáticamente al registrarse mediante un trigger.
+### **Tabla: `user_tasks` (Tareas Activas)**
+- Relación usuario ↔ hábito.
+- Registra estado (pendiente / completada).
+- Permite saber qué hábitos realiza cada usuario y cuándo.
 
-Actúa como el perfil visible dentro de la comunidad.
+---
 
-Campos principales:
+## 2.3 Módulo de Gamificación (Economía)
 
-Nombre de usuario
+### **Tabla: `badges_catalog` (Catálogo de Medallas)**
+- Lista de medallas disponibles.
+- Incluye precio en puntos, rareza y color.
 
-Foto de perfil (avatar)
+### **Tabla: `user_badges` (Medallas del Usuario)**
+- Registro de compras del usuario.
+- Permite calcular puntos gastados y mostrar la colección.
 
-Número de teléfono
+---
 
-2.2 Módulo de Hábitos (Core Loop)
-Tabla: habits_catalog
+## 2.4 Módulo Social (Contenido y Conexiones)
 
-Catálogo maestro de hábitos sugeridos.
+### **Tabla: `reels` (Videos)**
+- Videos creados por los usuarios.
+- Almacena referencia del archivo, descripción y autor.
 
-Contenido estático administrado por el sistema.
+### **Tabla: `comments` (Comentarios)**
+- Relaciona usuarios con reels.
+- Permite interacción en el contenido.
 
-Campos: título, descripción, categoría, icono y puntos otorgados.
+### **Tabla: `follows` (Sistema de Seguimiento)**
+- Define relaciones seguidor → seguido.
+- No existe tabla de "amistad"; se determina por seguimiento mutuo.
 
-Es de solo lectura para los usuarios.
+---
 
-Tabla: user_tasks
+# 3. Almacenamiento Multimedia (Storage)
 
-Representa las tareas activas del usuario.
+## **Bucket: `avatars`**
+- Fotografías de perfil.
+- Lectura pública.
+- Solo el usuario puede subir/editar su foto.
 
-Relaciona un usuario con un hábito específico.
+## **Bucket: `reels`**
+- Archivos de video hasta 100MB.
+- Lectura pública.
+- Escritura solo para usuarios autenticados.
 
-Registra el estado (pendiente/completado).
+---
 
-Guarda la fecha de realización.
+# 4. Seguridad y Automatización
 
-Permite conocer los hábitos actuales de cada usuario.
+## **Row Level Security (RLS)**
+Política de seguridad basada en cero confianza:
 
-2.3 Módulo de Gamificación (Economía)
-Tabla: badges_catalog
+- Tablas de catálogo y contenido social son de lectura pública.
+- Las tareas de cada usuario son privadas.
+- Cada usuario solo puede editar o eliminar sus propios registros.
 
-Catálogo de medallas disponibles para compra.
+## **Triggers y Automatizaciones**
 
-Incluye precio en puntos, rareza y estilo visual.
-
-Define los objetos disponibles en la tienda.
-
-Tabla: user_badges
-
-Registro de medallas adquiridas por cada usuario.
-
-Vincula usuario ↔ medalla.
-
-Se utiliza para calcular puntos gastados.
-
-Permite mostrar la colección personal.
-
-2.4 Módulo Social (Contenido y Conexiones)
-Tabla: reels
-
-Almacena videos publicados por los usuarios.
-
-Guarda la referencia al archivo de video en Storage.
-
-Incluye la descripción y el ID del autor.
-
-Servido públicamente.
-
-Tabla: comments
-
-Interacciones dentro de los videos.
-
-Asocia un comentario con un usuario y un reel.
-
-Base del sistema de comunicación asincrónica.
-
-Tabla: follows
-
-Mapa de relaciones entre usuarios.
-
-Estructura:
-
-follower_id (quién sigue)
-
-following_id (a quién sigue)
-
-Amistad = seguimiento mutuo (no existe tabla de “amigos”).
-
-3. Almacenamiento Multimedia (Storage)
-
-El sistema utiliza buckets (contenedores) configurados para lecturas públicas eficientes y escrituras seguras.
-
-3.1 Bucket: avatars
-
-Contiene fotos de perfil.
-
-Lectura pública.
-
-Solo el propietario puede subir o reemplazar su imagen.
-
-3.2 Bucket: reels
-
-Alojamiento de videos en formato .mp4.
-
-Optimización para archivos grandes (hasta 100 MB).
-
-Lectura pública, escritura solo para usuarios autenticados.
-
-4. Seguridad y Automatización
-4.1 Row Level Security (RLS)
-
-Supabase implementa un modelo de seguridad basado en “cero confianza”.
-Reglas principales:
-
-Lectura Pública:
-Catálogos (hábitos/medallas) y contenido social (reels/comentarios) son accesibles a todos.
-
-Privacidad del Usuario:
-Las tareas del módulo de hábitos son privadas para cada usuario.
-
-Propiedad de Datos:
-Cada usuario solo puede editar o eliminar elementos que le pertenecen:
-
-Su perfil
-
-Sus comentarios
-
-Sus videos
-
-Sus tareas
-
-4.2 Automatización (Triggers)
-
-El sistema utiliza triggers para asegurar integridad y consistencia.
-
-Trigger: Creación automática de perfil
-
-Cuando un usuario se registra en Supabase Auth:
-
-Se detecta el nuevo registro.
-
-Se crea automáticamente una fila correspondiente en la tabla profiles.
-
-Garantiza que nunca exista un usuario sin perfil.
+- **Creación automática de perfiles:**  
+  Al registrarse un usuario, se genera automáticamente su fila en `profiles`.
