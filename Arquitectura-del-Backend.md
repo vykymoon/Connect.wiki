@@ -1,100 +1,166 @@
-(Supabase)
 1. Visión General
-El backend de Connect opera sobre Supabase, utilizando tres pilares fundamentales:
 
-Autenticación: Gestión de identidad de usuarios.
+El backend de Connect está construido sobre Supabase y se sostiene en tres componentes principales:
 
-Base de Datos Relacional: Almacenamiento de toda la información de negocio.
+1.1 Autenticación
 
-Storage (Almacenamiento): Alojamiento de archivos multimedia (imágenes y videos).
+Gestiona la identidad del usuario, inicio de sesión, registros y sesiones activas.
+
+1.2 Base de Datos Relacional
+
+Modelo estructurado en tablas totalmente integradas entre sí para representar hábitos, progreso, gamificación y actividad social.
+
+1.3 Storage (Almacenamiento)
+
+Se encarga del alojamiento seguro y eficiente de archivos multimedia como imágenes y videos.
 
 2. Modelado de Datos (Tablas)
-El sistema está diseñado bajo un esquema relacional que conecta la actividad del usuario con elementos de gamificación y contenido social.
 
-👤 Módulo de Usuarios (Identidad)
-Tabla profiles (Perfiles Públicos):
+La estructura de datos sigue un enfoque relacional que conecta las acciones del usuario con hábitos, recompensas y contenido social.
 
-Actúa como el "espejo público" de la cuenta de usuario.
+2.1 Módulo de Usuarios (Identidad)
+Tabla: profiles
 
-Se genera automáticamente cuando un usuario se registra.
+Contiene la información pública del usuario.
 
-Almacena datos visibles para la comunidad: Nombre de usuario, Foto de perfil (Avatar) y Número de teléfono.
+Se crea automáticamente al registrarse mediante un trigger.
 
-✅ Módulo de Hábitos (Core Loop)
-Tabla habits_catalog (Catálogo Maestro):
+Actúa como el perfil visible dentro de la comunidad.
 
-Es la "biblioteca" de hábitos sugeridos por la IA.
+Campos principales:
 
-Contiene la información estática: Título, Descripción, Categoría (Salud, Estudio, etc.), Icono y Puntos que otorga.
+Nombre de usuario
+
+Foto de perfil (avatar)
+
+Número de teléfono
+
+2.2 Módulo de Hábitos (Core Loop)
+Tabla: habits_catalog
+
+Catálogo maestro de hábitos sugeridos.
+
+Contenido estático administrado por el sistema.
+
+Campos: título, descripción, categoría, icono y puntos otorgados.
 
 Es de solo lectura para los usuarios.
 
-Tabla user_tasks (Tareas Activas):
+Tabla: user_tasks
 
-Representa la relación entre un Usuario y un Hábito.
+Representa las tareas activas del usuario.
 
-Rastrea el estado de la tarea (Pendiente o Completada) y la fecha en que se realizó.
+Relaciona un usuario con un hábito específico.
 
-Permite saber qué hábitos está trabajando cada usuario individualmente.
+Registra el estado (pendiente/completado).
 
-🏆 Módulo de Gamificación (Economía)
-Tabla badges_catalog (Tienda de Medallas):
+Guarda la fecha de realización.
 
-Inventario de premios disponibles para comprar.
+Permite conocer los hábitos actuales de cada usuario.
 
-Define el precio en puntos, la rareza (Común, Épica, Legendaria) y el color visual.
+2.3 Módulo de Gamificación (Economía)
+Tabla: badges_catalog
 
-Tabla user_badges (Inventario del Usuario):
+Catálogo de medallas disponibles para compra.
 
-Registro de compras. Vincula a un Usuario con una Medalla.
+Incluye precio en puntos, rareza y estilo visual.
 
-Sirve para calcular los puntos gastados y mostrar la colección en el perfil.
+Define los objetos disponibles en la tienda.
 
-🎥 Módulo Social (Contenido y Conexiones)
-Tabla reels (Videos):
+Tabla: user_badges
 
-Contenido generado por el usuario.
+Registro de medallas adquiridas por cada usuario.
 
-Almacena la referencia al archivo de video, la descripción y el autor.
+Vincula usuario ↔ medalla.
 
-Tabla comments (Interacciones):
+Se utiliza para calcular puntos gastados.
 
-Vincula un Usuario con un Reel.
+Permite mostrar la colección personal.
 
-Permite la comunicación asíncrona en los videos.
+2.4 Módulo Social (Contenido y Conexiones)
+Tabla: reels
 
-Tabla follows (Grafo Social):
+Almacena videos publicados por los usuarios.
 
-Define las relaciones entre usuarios.
+Guarda la referencia al archivo de video en Storage.
 
-Estructura: "Seguidor" (Quién sigue) -> "Seguido" (A quién siguen).
+Incluye la descripción y el ID del autor.
 
-Lógica de Amistad: El sistema no tiene una tabla de "Amigos". La amistad se calcula verificando si existe un seguimiento mutuo (bidireccional) en esta tabla.
+Servido públicamente.
+
+Tabla: comments
+
+Interacciones dentro de los videos.
+
+Asocia un comentario con un usuario y un reel.
+
+Base del sistema de comunicación asincrónica.
+
+Tabla: follows
+
+Mapa de relaciones entre usuarios.
+
+Estructura:
+
+follower_id (quién sigue)
+
+following_id (a quién sigue)
+
+Amistad = seguimiento mutuo (no existe tabla de “amigos”).
 
 3. Almacenamiento Multimedia (Storage)
-El sistema utiliza "Buckets" (contenedores) públicos para servir contenido multimedia de manera eficiente.
 
-📸 Bucket avatars
-Uso: Almacena las fotos de perfil de los usuarios.
+El sistema utiliza buckets (contenedores) configurados para lecturas públicas eficientes y escrituras seguras.
 
-Política: Cualquiera puede ver las fotos, pero solo el dueño de la cuenta puede subir o reemplazar su propia foto.
+3.1 Bucket: avatars
 
-🎬 Bucket reels
-Uso: Almacena los archivos de video (.mp4) subidos al feed.
+Contiene fotos de perfil.
 
-Configuración: Optimizado para archivos de mayor tamaño (hasta 100MB).
+Lectura pública.
 
-Política: Lectura pública global. Escritura restringida a usuarios autenticados.
+Solo el propietario puede subir o reemplazar su imagen.
+
+3.2 Bucket: reels
+
+Alojamiento de videos en formato .mp4.
+
+Optimización para archivos grandes (hasta 100 MB).
+
+Lectura pública, escritura solo para usuarios autenticados.
 
 4. Seguridad y Automatización
-Row Level Security (RLS)
-El sistema aplica un modelo de seguridad de "Cero Confianza" a nivel de base de datos:
+4.1 Row Level Security (RLS)
 
-Lectura Pública: Tablas como catálogos (hábitos/medallas) y contenido (reels/comentarios) son legibles por todos.
+Supabase implementa un modelo de seguridad basado en “cero confianza”.
+Reglas principales:
 
-Privacidad de Usuario: Las tareas pendientes de un usuario son privadas.
+Lectura Pública:
+Catálogos (hábitos/medallas) y contenido social (reels/comentarios) son accesibles a todos.
 
-Propiedad de Datos: Un usuario solo puede editar o borrar registros que le pertenezcan (sus propios comentarios, sus propios videos, su propio perfil).
+Privacidad del Usuario:
+Las tareas del módulo de hábitos son privadas para cada usuario.
 
-Automatización (Triggers)
-Creación de Perfil: Existe un disparador automático que, al momento de registrarse un nuevo usuario en el sistema de Autenticación, crea inmediatamente su fila correspondiente en la tabla profiles, garantizando que nunca exista un usuario sin perfil asociado.
+Propiedad de Datos:
+Cada usuario solo puede editar o eliminar elementos que le pertenecen:
+
+Su perfil
+
+Sus comentarios
+
+Sus videos
+
+Sus tareas
+
+4.2 Automatización (Triggers)
+
+El sistema utiliza triggers para asegurar integridad y consistencia.
+
+Trigger: Creación automática de perfil
+
+Cuando un usuario se registra en Supabase Auth:
+
+Se detecta el nuevo registro.
+
+Se crea automáticamente una fila correspondiente en la tabla profiles.
+
+Garantiza que nunca exista un usuario sin perfil.
