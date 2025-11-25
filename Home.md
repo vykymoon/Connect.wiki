@@ -144,7 +144,3 @@ HU-050 – Mapa de Amigos (Próximamente) Como usuario, quiero ver la ubicación
 Criterios de aceptación:
 
 Mapa interactivo (Google Maps / Mapbox).
-
-Marcadores con la foto de perfil de los amigos.
-
-Opción de privacidad para ocultar mi ubicación.
